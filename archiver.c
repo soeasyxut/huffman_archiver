@@ -35,7 +35,6 @@ int compress_file(const char* in_path, const char* out_path){
     free_huffman_tree(root);
     return 0;
 }
-
 int decompress_file(const char* in_path, const char* out_path){
     FILE* in = fopen(in_path,"rb");
     if(!in) return -1;
@@ -110,7 +109,8 @@ int compress_multiple_files(int file_cnt, char** files, const char* out_path){
     free_huffman_tree(root);
     return 0;
 }
-int decompress_multiple_files(const char* in_path){
+int decompress_multiple_files(const char* in_path, const char* out_path){
+	system("mkdir output 2>nul");
     FILE* in = fopen(in_path,"rb");
     if(!in) return -1;
     uint32_t total;
@@ -127,12 +127,20 @@ int decompress_multiple_files(const char* in_path){
         fread(&sizes[i],sizeof(uint64_t),1,in);
         all += sizes[i];
     }
-    FreqTable ft;
+     FreqTable ft;
     fread(ft.freq,sizeof(uint64_t),256,in);
     HuffNode* root = build_huffman_tree(&ft);
     BitReader* r = bit_reader_init(in);
     for(i=0;i<total;i++){
-        FILE* out = fopen(names[i],"wb");
+        char final_name[256];
+        if(total == 1 && out_path != NULL){
+            strncpy(final_name, out_path, sizeof(final_name)-1);
+            final_name[sizeof(final_name)-1] = '\0';
+        }
+        else{
+            sprintf(final_name, "output/%s",names[i]);
+        }
+        FILE* out = fopen(final_name,"wb");
         if(!out){fclose(in);free_huffman_tree(root);bit_reader_free(r);return -1;}
         HuffNode* cur = root;
         uint64_t j;

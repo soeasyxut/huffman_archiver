@@ -9,29 +9,25 @@ long long get_microseconds() {
     QueryPerformanceCounter(&counter);
     return (counter.QuadPart * 1000000LL) / freq.QuadPart;
 }
-long get_size(const char* path)
-{
+long get_size(const char* path){
     struct stat s;
     if (stat(path, &s) == 0)
         return s.st_size;
     return -1;
 }
-void help()
-{
-    printf("===== Huffman Multi?File Archiver =====\n");
+void help(){
+    printf("===== Huffman Multi-File Archiver =====\n");
     printf("Usage:\n");
     printf("  -c out.huf file1 [file2...]\n");
-    printf("  -x in.huf\n");
+    printf("  -x in.huf [outfile]\n");
 }
-int main(int argc, char* argv[])
-{
+int main(int argc, char* argv[]){
     if (argc < 2)
     {
         help();
         return 1;
     }
-    if (strcmp(argv[1], "-c") == 0)
-    {
+    if (strcmp(argv[1], "-c") == 0){
         long total_ori = 0;
         for (int i = 3; i < argc; i++)
         {
@@ -43,37 +39,40 @@ int main(int argc, char* argv[])
         compress_multiple_files(argc - 3, argv + 3, argv[2]);
         long long end = get_microseconds();
         long comp = get_size(argv[2]);
-        printf("压缩完成\n");
-        printf("原始总大小：%ld 字节\n", total_ori);
-        printf("压缩后大小：%ld 字节\n", comp);
-        printf("耗时：%.3f 毫秒\n", (end - start) / 1000.0);
-        if (total_ori <= 0)
-        {
-            printf("压缩率：N/A (空文件)\n");
+        printf("Compression completed\n");
+        printf("Total original size: %ld bytes\n", total_ori);
+        printf("Compressed size: %ld bytes\n", comp);
+        printf("Time elapsed: %.3f ms\n", (end - start) / 1000.0);
+        if (total_ori <= 0){
+            printf("Compression ratio: N/A (Empty file)\n");
         }
-        else
-        {
+        else{
             double rate = 100.0 * comp / total_ori;
-            printf("压缩率：%.2f%%", rate);
+            printf("Compression ratio: %.2f%%", rate);
             if (rate > 100.00)
-                printf(" 【文件膨胀：元数据开销大于压缩收益】");
+                printf("  [File expanded: Metadata overhead > Compression gain]");
             printf("\n");
         }
     }
-    else if (strcmp(argv[1], "-x") == 0)
-    {
+    else if (strcmp(argv[1], "-x") == 0){
+        if (argc < 3){
+            help();
+            return 1;
+        }
+        const char* in_path = argv[2];
+        const char* out_path = (argc == 4) ? argv[3] : NULL;
         long long start = get_microseconds();
-        decompress_multiple_files(argv[2]);
+        decompress_multiple_files(in_path, out_path);
         long long end = get_microseconds();
-        printf("解压完成\n");
-        printf("耗时：%.3f 毫秒\n", (end - start) / 1000.0);
+        printf("Decompression completed\n");
+        printf("Time elapsed: %.3f ms\n", (end - start) / 1000.0);
     }
-    else
-    {
+    else{
         help();
         return 1;
     }
-
+    printf("Press any key to continue...\n");
+    system("pause > nul");
     return 0;
 }
 
